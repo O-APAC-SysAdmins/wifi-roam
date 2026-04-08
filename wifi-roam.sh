@@ -41,7 +41,7 @@ fi
 nmcli dev wifi rescan 2>/dev/null
 sleep 2
 
-# Find the AP with the strongest signal for our SSID
+# Find the AP with the strongest signal for our SSID (no BSSID restriction)
 BEST_BSSID=$(nmcli -m multiline -f BSSID,SSID,SIGNAL dev wifi list | \
     awk -v ssid="$SSID" '
         /^BSSID:/  { sub(/^BSSID:[[:space:]]*/, ""); bssid=$0 }
