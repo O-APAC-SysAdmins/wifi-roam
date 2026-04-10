@@ -6,8 +6,17 @@ get_field() {
     echo "$1" | sed -n "s/^${2}:[[:space:]]*//p"
 }
 
+# Detect floor based on SSID
+get_floor() {
+    case "$1" in
+        Odoo)   echo "6th Floor" ;;
+        Odoo-2) echo "2nd Floor" ;;
+        *)      echo "Unknown"   ;;
+    esac
+}
+
 show_connection() {
-    local block bssid ssid chan signal band
+    local block bssid ssid chan signal band floor
 
     block=$(nmcli -m multiline -f IN-USE,BSSID,SSID,CHAN,SIGNAL dev wifi list | \
         awk '/^IN-USE:.*\*/{found=1} found{print} found && /^SIGNAL:/{exit}')
@@ -18,12 +27,20 @@ show_connection() {
     ssid=$(get_field "$block" "SSID")
     chan=$(get_field "$block" "CHAN")
     signal=$(get_field "$block" "SIGNAL")
+    floor=$(get_floor "$ssid")
 
     [[ "$chan" -le 14 ]] && band="2.4 GHz" || band="5 GHz"
 
     echo "--- Current Connection ---"
     printf "%-20s %-16s %-6s %-8s %s\n" "BSSID" "SSID" "CHAN" "BAND" "SIGNAL"
     printf "%-20s %-16s %-6s %-8s %s\n" "$bssid" "$ssid" "$chan" "$band" "${signal}/100"
+
+    echo ""
+    if [[ "$floor" != "Unknown" ]]; then
+        echo "📍 You are on the $floor (SSID: $ssid)"
+    else
+        echo "📍 SSID: $ssid (floor not recognized)"
+    fi
 }
 
 echo "Hi! Having WiFi issues? Let's fix that."
@@ -35,6 +52,12 @@ SSID=$(nmcli -t -f ACTIVE,SSID dev wifi | grep "^yes:" | cut -d: -f2-)
 
 if [[ -z "$SSID" ]]; then
     echo "You don't seem to be connected to any WiFi. Please connect first."
+    exit 1
+fi
+
+if [[ "$SSID" != "Odoo" && "$SSID" != "Odoo-2" ]]; then
+    echo "This script only works with office WiFi (Odoo or Odoo-2)."
+    echo "You are currently connected to: $SSID"
     exit 1
 fi
 
